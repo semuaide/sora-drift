@@ -1,6 +1,10 @@
+const ADAPT_KEY = "sora-drift-adaptive-v1";
+let adaptLv = levelOf(loadAdaptive(ADAPT_KEY));
+let adaptRes: AdaptResult | null = null;
 import "./style.css";
 import { Game, MODES, type Mode, type HudState } from "./game/game";
 import { audio } from "./game/audio";
+import { AdaptResult, loadAdaptive, levelOf, recordRun } from "./game/adaptive";
 import { BOOKS, coverHTML, readerHTML, vaultHTML, shelfHTML, loadUnlocked, saveUnlocked, unlockNext, type Book } from "./ui/books";
 
 const ui = document.getElementById("ui")!;
@@ -28,7 +32,7 @@ const getBest = (m: Mode) => { try { return Number(localStorage.getItem(bestKey(
 ui.innerHTML = `
   <section class="title" id="title">
     <div class="title-top">
-      <span class="brand-chip"><i></i>Semuaide GitHub</span>
+      <span class="brand-chip"><i></i>SEMUAIDE GITHUB</span>
       <div style="display:flex;gap:8px">
         <button class="round-btn" id="t-sound" aria-label="Suara"></button>
         <button class="round-btn" id="t-rak" aria-label="Rak Pustaka">${I.book}</button>
@@ -38,6 +42,7 @@ ui.innerHTML = `
       <div class="eyebrow">Meluncur di Lautan Awan</div>
       <h1>Sora<br /><em>Drift</em></h1>
       <p class="tagline">Menyelam mengumpulkan kecepatan, lalu tarik naik menembus Cincin Angin menuju Kuil Langit.</p>
+      <span class="adapt-chip"><i></i>Tingkat Adaptif ${adaptLv}/10</span>
     </div>
     <div class="title-bottom">
       <div class="panel">
@@ -162,10 +167,19 @@ function startGame(mode: Mode) {
   layer.innerHTML = "";
   $("hint").style.opacity = "1";
   window.setTimeout(() => { $("hint").style.opacity = "0"; }, 6500);
+  adaptRes = null;
+  game.adapt = loadAdaptive(ADAPT_KEY);
   game.start(mode);
 }
 
-function showResult(win: boolean, stats: { dist: number; rings: number; bestChain: number; orbs: number; mode: Mode }) {
+function showResult(win: boolean, stats: { dist: number; rings: number; bestChain: number; orbs: number; mode: Mode; shield: number; hits: number }) {
+  {
+    const target = (MODES.find((m) => m.id === stats.mode) || MODES[0]).target;
+    const progress = Math.min(1, stats.dist / Math.max(1, target));
+    const perf = win ? Math.min(1, 0.35 + Math.max(0, stats.shield) / 3 * 0.4 + Math.min(stats.bestChain, 12) / 12 * 0.25) : Math.min(1, progress * 0.6 + Math.min(stats.bestChain, 10) / 10 * 0.2);
+    adaptRes = recordRun(ADAPT_KEY, { win, perf, progress: win ? 1 : progress });
+    adaptLv = adaptRes.level;
+  }
   const n = win ? 3 + Math.floor(Math.random() * 2) : 1;
   const got = unlockNext(unlocked, n);
   unlocked = [...unlocked, ...got.map((b) => b.id)];
@@ -181,6 +195,7 @@ function showResult(win: boolean, stats: { dist: number; rings: number; bestChai
       <div class="eyebrow2">${win ? "Kuil Langit" : "Mendarat di Awan"}</div>
       <h2>${win ? "Penerbangan Sempurna" : "Perjalanan Berakhir"}</h2>
       <p class="sub">${win ? "Kamu tiba di Kuil Langit. Pustaka Langit membuka hadiah untukmu." : "Angin membawamu turun lebih awal — tetap ada satu buku penghibur untukmu."}</p>
+      ${adaptRes ? `<div class="adapt-note ${adaptRes.dir}" role="status"><b>${adaptRes.dir === "up" ? "▲ " : adaptRes.dir === "down" ? "♥ " : "✦ "}${adaptRes.title}</b><span>${adaptRes.sub}</span><small>Tingkat Adaptif ${adaptRes.level}/10</small></div>` : ""}
       <div class="stats-grid">
         <div><small>Jarak</small><b>${stats.dist} m</b></div>
         <div><small>Cincin</small><b>${stats.rings}</b></div>
@@ -189,7 +204,7 @@ function showResult(win: boolean, stats: { dist: number; rings: number; bestChai
       ${got.length ? `<div class="award-title">${win ? "Hadiah Pustaka Langit" : "Buku Penghibur"}</div>
       <div class="award">${got.map((b, i) => `<button data-book="${b.id}" style="animation-delay:${i * 0.12}s" aria-label="${b.title}">${coverHTML(b)}</button>`).join("")}</div>
       <div class="tap">Ketuk sampul untuk membaca kerangka &amp; ringkasan bab</div>`
-      : `<div class="award-title">Semua 36 buku sudah terbuka!</div>`}
+      : `<div class="award-title">Semua ${BOOKS.length} buku sudah terbuka!</div>`}
       <div class="stack">
         <button class="btn primary" id="r-again">TERBANG LAGI</button>
         <div class="row"><button class="btn ghost" id="r-rak" style="flex:1">${I.book}&nbsp;Pustaka Langit</button><button class="btn ghost" id="r-menu" style="flex:1">Menu</button></div>

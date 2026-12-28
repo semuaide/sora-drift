@@ -5,6 +5,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { Sky, paletteAt, newPalette } from "./sky";
 import { cumulusGeometry, cloudMaterial, applyCloudPalette, cloudSea, applySeaPalette } from "./clouds";
+import { AdaptiveState, liveMul } from "./adaptive";
 import { skyIsle, tree, stoneArch, windmill, shrine, mistFall, stormPillar, paperBirdGeometry, MAT } from "./props";
 import { Glider } from "./glider";
 import { mulberry32, clamp, damp, lerpN } from "./noise";
@@ -23,7 +24,7 @@ export interface GameEvents {
   hud(h: HudState): void;
   toast(title: string, sub: string): void;
   banner(text: string, sub?: string): void;
-  end(win: boolean, stats: { dist: number; rings: number; bestChain: number; orbs: number; mode: Mode }): void;
+  end(win: boolean, stats: { dist: number; rings: number; bestChain: number; orbs: number; mode: Mode; shield: number; hits: number }): void;
 }
 
 interface Ring { mesh: THREE.Group; pos: THREE.Vector3; r: number; passed: boolean; idx: number; gold: THREE.Mesh; halo: THREE.Mesh }
@@ -61,6 +62,14 @@ export class Game {
   pCursor = 0;
 
   state: "title" | "play" | "paused" | "ending" | "ended" = "title";
+  adapt: AdaptiveState | null = null;
+  flow = 0;
+  hits = 0;
+  liveUpShown = false;
+  liveDownShown = false;
+  helped = false;
+  get ch() { return this.adapt ? liveMul(this.adapt, this.flow) : 1; }
+
   mode: ModeCfg = MODES[0];
   time = 0;
   // flight
@@ -408,7 +417,7 @@ export class Game {
     const group = new THREE.Group();
     this.scene.add(group);
     const chunk: Chunk = { group, z0, len: CHUNK, rings: [], orbs: [], thermals: [], obstacles: [], anim: [] };
-    const storm = this.state === "title" ? 0 : this.mode.storm;
+    const storm = this.state === "title" ? 0 : this.mode.storm * (0.7 + 0.3 * this.ch);
     // path center drifts gently
     const cx = Math.sin(index * 0.7) * 14;
     const cy = 30 + Math.sin(index * 0.45 + 1) * 10;
@@ -585,7 +594,8 @@ export class Game {
     this.vel.set(0, 0, -this.mode.speed);
     this.yaw = 0; this.pitch = 0; this.roll = 0;
     this.speed = this.mode.speed;
-    this.shield = 3; this.energy = 1; this.chain = 0; this.bestChain = 0; this.ringsPassed = 0; this.orbsGot = 0; this.orbChain = 0;
+    this.shield = this.adapt && this.adapt.skill < 0.2 ? 4 : 3; this.energy = 1;
+    this.flow = 0; this.hits = 0; this.liveUpShown = false; this.liveDownShown = false; this.helped = false; this.chain = 0; this.bestChain = 0; this.ringsPassed = 0; this.orbsGot = 0; this.orbChain = 0;
     this.boostT = 0; this.diveCharge = 0; this.invuln = 0; this.diving = false;
     this.blessings = { wide: 0, magnet: 0, shield: 0, thermal: 0 };
     this.lastBlessingChain = 0;
@@ -660,6 +670,7 @@ export class Game {
     this.invuln = 1.6;
     if (this.blessings.shield > 0) { this.blessings.shield = 0; this.events.toast("Perisai Awan pecah", "Kamu terlindungi dari tabrakan"); audio.whoosh(0.8, 0.6); return; }
     this.shield--;
+    this.hits++;
     this.chain = 0;
     this.shake = 0.8;
     audio.hit();
@@ -675,6 +686,22 @@ export class Game {
     this.endT = 0;
     if (win) { audio.win(); this.events.banner("KUIL LANGIT TERCAPAI", "Pustaka Langit terbuka"); }
     else { this.events.banner("MENDARAT DI AWAN", "Perjalanan selesai lebih awal"); }
+  }
+
+  private updateFlow(dt: number) {
+    if (!this.adapt || this.state !== "play") return;
+    const sh = this.shield / 3;
+    let target = (sh - 0.66) * 1.8 + Math.min(this.chain, 10) / 10 * 0.6 - Math.min(this.hits, 3) * 0.15;
+    target = Math.max(-1, Math.min(1, target));
+    this.flow += (target - this.flow) * Math.min(1, dt * 0.4);
+    if (this.flow > 0.6 && !this.liveUpShown && this.distance > 400) {
+      this.liveUpShown = true;
+      this.events.toast("Tingkat Adaptif Naik", "Terbangmu mulus — angin sedikit lebih kencang!");
+    } else if (this.shield === 1 && !this.helped) {
+      this.helped = true;
+      this.liveDownShown = true;
+      this.events.toast("Santai saja!", "Satu perisai lagi — terbang tenang melewati celah.");
+    }
   }
 
   // ---------------------------------------------------------------- update
@@ -809,7 +836,8 @@ export class Game {
     this.pitch = damp(this.pitch, targetPitch, diving ? 3.5 : 2.6, dt);
 
     // speed model
-    let targetSpeed = this.mode.speed;
+    let targetSpeed = this.mode.speed * (0.88 + 0.12 * this.ch);
+    this.updateFlow(dt);
     if (diving) { this.diveCharge = Math.min(1, this.diveCharge + dt * 0.9); }
     else this.diveCharge = Math.max(0, this.diveCharge - dt * 0.25);
     targetSpeed += -this.pitch * 26; // diving down gains speed, climbing loses
@@ -862,7 +890,7 @@ export class Game {
       this.endT += dt;
       if (this.endT > 3.2 && this.state === "ending") {
         this.state = "ended";
-        this.events.end(this.won, { dist: Math.round(this.distance), rings: this.ringsPassed, bestChain: this.bestChain, orbs: this.orbsGot, mode: this.mode.id });
+        this.events.end(this.won, { dist: Math.round(this.distance), rings: this.ringsPassed, bestChain: this.bestChain, orbs: this.orbsGot, mode: this.mode.id, shield: this.shield, hits: this.hits });
       }
     }
 

@@ -2,7 +2,7 @@ import data from "../data/books.json";
 
 export interface Book { id: number; title: string; author: string; category: string; summary: string; chapters: { title: string; summary: string; takeaway: string }[] }
 export const BOOKS = data as Book[];
-const KEY = "sora-pustaka-v1";
+const KEY = "sora-pustaka-v1-tema";
 
 export function loadUnlocked(): number[] {
   try { const v = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "number") : []; } catch { return []; }

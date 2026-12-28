@@ -215,3 +215,15 @@ button { font-family: inherit; cursor: pointer; border: 0; color: inherit; }
 .hud .round-btn { width: 36px; height: 36px; }
 .hud-btns { gap: 5px; }
 .shields i { width: 11px; }
+
+/* GB-106: tingkat adaptif */
+.adapt-chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #7a4a32; background: rgba(255,250,242,.78); border: 1px solid rgba(200,120,70,.35); box-shadow: 0 4px 14px rgba(90,50,40,.1); }
+.adapt-chip i { width: 6px; height: 6px; border-radius: 50%; background: #e08a4a; }
+.adapt-note { margin: 10px 0 4px; padding: 8px 12px; border-radius: 14px; text-align: center; background: rgba(255,250,242,.9); border: 1px solid rgba(150,100,70,.22); }
+.adapt-note b { display: block; font-size: 13px; letter-spacing: .06em; color: #5a3a2a; }
+.adapt-note span { display: block; margin-top: 2px; font-size: 12px; color: #6d5244; }
+.adapt-note small { display: block; margin-top: 2px; font-size: 10.5px; letter-spacing: .1em; color: #9a7c6a; }
+.adapt-note.up { border-color: rgba(214,160,50,.7); background: rgba(255,246,220,.95); }
+.adapt-note.up b { color: #9a6414; }
+.adapt-note.down { border-color: rgba(90,150,90,.5); background: rgba(238,248,232,.95); }
+.adapt-note.down b { color: #3f7a45; }
