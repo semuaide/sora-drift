@@ -202,7 +202,7 @@ function showResult(win: boolean, stats: { dist: number; rings: number; bestChai
         <div><small>Rantai</small><b>x${stats.bestChain}</b></div>
       </div>
       ${got.length ? `<div class="award-title">${win ? "Hadiah Pustaka Langit" : "Buku Penghibur"}</div>
-      <div class="award">${got.map((b, i) => `<button data-book="${b.id}" style="animation-delay:${i * 0.12}s" aria-label="${b.title}">${coverHTML(b)}</button>`).join("")}</div>
+      <div class="award${got.length === 4 ? " award-four" : ""}">${got.map((b, i) => `<button data-book="${b.id}" style="animation-delay:${i * 0.12}s" aria-label="${b.title}">${coverHTML(b)}</button>`).join("")}</div>
       <div class="tap">Ketuk sampul untuk membaca kerangka &amp; ringkasan bab</div>`
       : `<div class="award-title">Semua ${BOOKS.length} buku sudah terbuka!</div>`}
       <div class="stack">

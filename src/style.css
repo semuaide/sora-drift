@@ -227,3 +227,64 @@ button { font-family: inherit; cursor: pointer; border: 0; color: inherit; }
 .adapt-note.up b { color: #9a6414; }
 .adapt-note.down { border-color: rgba(90,150,90,.5); background: rgba(238,248,232,.95); }
 .adapt-note.down b { color: #3f7a45; }
+
+/* Leave room for the italic descender in "Drift". */
+.title .title-hero h1 { padding-bottom: 0.22em; }
+.title .title-hero .tagline { margin-top: 12px; }
+
+/* Compact results keep every action inside the viewport. */
+#result { padding: 12px; }
+#result .card-panel {
+  max-height: 100%;
+  padding: 18px 18px 16px;
+  touch-action: pan-y;
+}
+#result h2 { font-size: 30px; margin: 4px 0; }
+#result p.sub { margin-bottom: 8px; }
+#result .adapt-note { margin: 8px 0; padding: 6px 10px; }
+#result .adapt-note b { font-size: 12px; }
+#result .adapt-note span { margin-top: 0; }
+#result .stats-grid { margin: 8px 0 12px; }
+#result .stats-grid div { padding: 7px 6px; }
+#result .award-title { margin: 2px 0 8px; }
+#result .tap {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  margin: 4px 0 12px;
+}
+#result .award.award-four {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 6px;
+}
+#result .award.award-four > button {
+  width: 100%;
+  min-width: 0;
+  padding: 5px;
+  border-radius: 12px;
+  background: #fbefdc;
+}
+#result .award-four .book-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+}
+#result .award-four .cover { width: clamp(36px, 6.2vh, 54px); flex: none; }
+#result .award-four .cover-cap b {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#result .award-four .cover-cap small { white-space: normal; }
+#result .award:not(.award-four) button { width: min(76px, 11vh + 12px); }
+#result .stack {
+  position: sticky;
+  bottom: -16px;
+  background: var(--paper);
+  z-index: 2;
+}
+#result .btn { padding: 10px 12px; letter-spacing: 0.02em; }
+#result .row .btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
